@@ -51,19 +51,32 @@ end
 
 --== Local barrier management ==--
 local function placeLocalBarrier()
-	if localGlass then localGlass:Destroy() end
-	-- Always refetch server glass in case it was replaced
-	serverGlass = Workspace:FindFirstChild("Glass")
-	if not serverGlass then return end -- If server glass isn't there, bail out
+    print("[Client] Placing local barrier...")
 
-	localGlass = GLASS_TEMPLATE:Clone()
-	localGlass.Transparency = 1 -- start invisible
-	localGlass.CanCollide = false
-	localGlass.Anchored = true
-	localGlass.CFrame = serverGlass.CFrame
-	localGlass.Parent = Workspace
-	localGlass.Name = "localGlass"
-	tweenTransparency(localGlass, 0.4, 0.5) -- fade in
+    if localGlass then
+        localGlass:Destroy()
+    end
+
+    -- Always clone from ReplicatedStorage (never depends on Workspace glass existing)
+    localGlass = GLASS_TEMPLATE:Clone()
+    localGlass.Transparency = 1
+    localGlass.CanCollide = false
+    localGlass.Anchored = true
+
+    -- Position it where the server's barrier is, if it exists
+    local serverGlass = Workspace:FindFirstChild("Glass")
+    if serverGlass then
+        localGlass.CFrame = serverGlass.CFrame
+    else
+        warn("[Client] Server glass missing, placing local barrier at origin")
+        localGlass.CFrame = CFrame.new(10.5, 4660.09, 61.75) -- fallback position
+		localGlass.Anchored = true
+    end
+
+    localGlass.Parent = Workspace
+    localGlass.Name = "localGlass"
+
+    tweenTransparency(localGlass, 0.4, 0.5)
 end
 
 local function removeLocalBarrier()
