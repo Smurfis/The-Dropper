@@ -4,3 +4,16 @@
 # Roblox Studio lock files
 /*.rbxlx.lock
 /*.rbxl.lock
+
+# Ignore all Lua scripts in a folder
+src/shared/secrets.lua
+
+# Ignore a whole folder
+src/shared/private/
+
+# Ignore all .env files
+*.env
+
+# Ignore Roblox place files
+*.rbxlx
+*.lua

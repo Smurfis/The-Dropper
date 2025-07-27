@@ -1,5 +1,8 @@
--- PlayerManager ModuleScript
+-- PlayerManager.lua v1.2.0
+-- Public API
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+
 local PlayerManager = {}
 
 -- Define player states
@@ -11,6 +14,19 @@ PlayerManager.States = {
 	SPECTATING = "SPECTATING",
 	AFK = "AFK"
 }
+
+PlayerManager.NotPlayingStates = {
+	WAITING = true,
+	FINISHED = true,
+	DEAD = true,
+	SPECTATING = true,
+	AFK = true
+}
+
+function PlayerManager:IsNotPlaying(player)
+	local state = PlayerManager:GetState(player)
+	return PlayerManager.NotPlayingStates[state] == true
+end
 
 local playerStates = {}
 
@@ -31,12 +47,35 @@ local function onPlayerRemoving(player)
 	playerStates[player.UserId] = nil
 end
 
--- Public API
+-- Setup or create Bindables folder
+local bindablesFolder = ReplicatedStorage:FindFirstChild("Bindables")
+if not bindablesFolder then
+	warn("[PlayerManager] 'Bindables' folder not found in ReplicatedStorage. Creating one.")
+	bindablesFolder = Instance.new("Folder")
+	bindablesFolder.Name = "Bindables"
+	bindablesFolder.Parent = ReplicatedStorage
+end
 
+-- Try to find the PlayerStateUpdate BindableEvent, create if missing
+local stateChangedBindable = bindablesFolder:FindFirstChild("PlayerStateUpdate")
+if not stateChangedBindable then
+	warn("[PlayerManager] 'PlayerStateUpdate' BindableEvent not found. Creating new one.")
+	stateChangedBindable = Instance.new("BindableEvent")
+	stateChangedBindable.Name = "PlayerStateUpdate"
+	stateChangedBindable.Parent = bindablesFolder
+end
+
+PlayerManager.StateChanged = stateChangedBindable
+
+-- Public API functions
 function PlayerManager:SetState(player, newState)
 	if playerStates[player.UserId] then
 		playerStates[player.UserId].state = newState
-		-- Optionally: Fire an event here if you want to notify UIs
+		if PlayerManager.StateChanged then
+			PlayerManager.StateChanged:Fire(player, newState)
+		else
+			warn("[PlayerManager] StateChanged BindableEvent is missing. State change not fired.")
+		end
 	end
 end
 
@@ -68,10 +107,11 @@ function PlayerManager:ResetAll()
 	end
 end
 
--- Initialize
+-- Initialize states for existing players
 for _, player in pairs(Players:GetPlayers()) do
 	onPlayerAdded(player)
 end
+
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(onPlayerRemoving)
 

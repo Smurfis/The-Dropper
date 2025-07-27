@@ -6,7 +6,7 @@ local TweenService = game:GetService("TweenService")
 -- Remotes
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local ROUND_RESET_EVENT = Remotes:WaitForChild("RoundReset")
-local STATE_UPDATE_EVENT = Remotes:WaitForChild("PlayerStateUpdate")
+local STATE_UPDATE_EVENT = Remotes:WaitForChild("StateUpdateEvent")
 local PLACE_LOCAL_BARRIER_EVENT = Remotes:WaitForChild("PlaceLocalBarrier") -- new remote for local glass
 
 -- Assets
@@ -51,32 +51,31 @@ end
 
 --== Local barrier management ==--
 local function placeLocalBarrier()
-    print("[Client] Placing local barrier...")
+	print("[Client] Placing local barrier...")
 
-    if localGlass then
-        localGlass:Destroy()
-    end
+	if localGlass then
+		localGlass:Destroy()
+	end
 
-    -- Always clone from ReplicatedStorage (never depends on Workspace glass existing)
-    localGlass = GLASS_TEMPLATE:Clone()
-    localGlass.Transparency = 1
-    localGlass.CanCollide = false
-    localGlass.Anchored = true
+	-- Always clone from ReplicatedStorage (never depends on Workspace glass existing)
+	localGlass = GLASS_TEMPLATE:Clone()
+	localGlass.Name = "localGlass"
+	localGlass.Transparency = 1
+	localGlass.CanCollide = false
+	localGlass.Anchored = true
 
-    -- Position it where the server's barrier is, if it exists
-    local serverGlass = Workspace:FindFirstChild("Glass")
-    if serverGlass then
-        localGlass.CFrame = serverGlass.CFrame
-    else
-        warn("[Client] Server glass missing, placing local barrier at origin")
-        localGlass.CFrame = CFrame.new(10.5, 4660.09, 61.75) -- fallback position
-		localGlass.Anchored = true
-    end
+	-- Position it where the server's barrier is, if it exists
+	local serverGlass = Workspace:FindFirstChild("Glass")
+	if serverGlass then
+		localGlass.CFrame = serverGlass.CFrame
+	else
+		serverGlass = localGlass
+		serverGlass.Parent = workspace
+		warn("[Client] Server glass missing, placing local barrier at origin")
+		localGlass.Position = GLASS_TEMPLATE.Position
+	end
 
-    localGlass.Parent = Workspace
-    localGlass.Name = "localGlass"
-
-    tweenTransparency(localGlass, 0.4, 0.5)
+	tweenTransparency(localGlass, 0.4, 0.5)
 end
 
 local function removeLocalBarrier()
@@ -104,7 +103,7 @@ local function updateGlassVisibility(state)
 			localGlass.CanCollide = false
 		end
 		removeLocalBarrier()
-	elseif state == "WAITING" then
+	elseif state == "WAITING" or state == "AFK" or state == "DEAD" or "SPECTATING" or "FINISHED" then
 		if serverGlass then
 			serverGlass.LocalTransparencyModifier = 0
 		end
