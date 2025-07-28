@@ -1,3 +1,4 @@
+-- This was file was a child of RbxCharacterSounds, but was moved to StarterPlayerScripts
 --!nonstrict
 local ROOT_ALIAS = "root"
 
